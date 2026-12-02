@@ -1,15 +1,52 @@
 
+import { useState } from "react";
+import { useNavigate } from "react-router";
 import useForm from "../hooks/useForm";
 
 const LoginPage = () => {
   const { formData, handleInputChange } = useForm({
-    email: "",
+    username: "",
     password: "",
   });
 
-  const handleSubmit = (e) => {
+  const navigate = useNavigate();
+
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log(formData);
+
+    try {
+      setIsLoading(true);
+      setError("");
+
+      const response = await fetch(
+        "http://localhost:3005/api/auth/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify(formData),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Error al iniciar sesión");
+      }
+
+      localStorage.setItem("isLogged", "true");
+
+      navigate("/");
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -23,20 +60,26 @@ const LoginPage = () => {
         </h1>
 
         <div className="mb-4">
-          <label className="block mb-2 font-medium">Correo electrónico</label>
+          <label className="block mb-2 font-medium">
+            Nombre de usuario
+          </label>
+
           <input
-            type="email"
-            name="email"
-            value={formData.email}
+            type="text"
+            name="username"
+            value={formData.username}
             onChange={handleInputChange}
             className="w-full border rounded-md p-2"
-            placeholder="Ingresá tu correo"
+            placeholder="Ingresá tu nombre de usuario"
             required
           />
         </div>
 
         <div className="mb-6">
-          <label className="block mb-2 font-medium">Contraseña</label>
+          <label className="block mb-2 font-medium">
+            Contraseña
+          </label>
+
           <input
             type="password"
             name="password"
@@ -48,11 +91,18 @@ const LoginPage = () => {
           />
         </div>
 
+        {error && (
+          <p className="text-red-600 text-sm mb-4">
+            {error}
+          </p>
+        )}
+
         <button
           type="submit"
-          className="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700"
+          disabled={isLoading}
+          className="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 disabled:opacity-50"
         >
-          Ingresar
+          {isLoading ? "Ingresando..." : "Ingresar"}
         </button>
       </form>
     </main>
